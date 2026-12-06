@@ -78,7 +78,4 @@ open an issue.
 ## Project
 - [ ] Load `AWS-SNS`, `AWS-STS` and `AWS-CloudFront` in the `Tests` group of
       `BaselineOfAWS`, so the CI `build` job covers their tests once they exist.
-- [ ] A lint step (`make lint`) with Pharo's lint rules (Renraku), like
-      [duckdb-smalltalk](https://github.com/newapplesho/duckdb-smalltalk)'s
-      `scripts/lint.st`. A first run on Pharo 14 reports 103 findings, mostly
-      missing class comments and class tags.
+- [ ] A lint step (`make lint`) with Pharo's lint rules (Renraku).

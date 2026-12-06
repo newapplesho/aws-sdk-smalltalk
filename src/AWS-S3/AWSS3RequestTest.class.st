@@ -26,6 +26,84 @@ AWSS3RequestTest >> s3 [
 	^ service
 ]
 
+{ #category : #fixtures }
+AWSS3RequestTest >> bucketWithStub: aStub [
+	"A bucket whose service sends through aStub instead of the network."
+	| service |
+	service := self s3.
+	service client httpClient: aStub.
+	^ (S3Bucket named: 'my-bucket')
+		service: service;
+		yourself
+]
+
+{ #category : #fixtures }
+AWSS3RequestTest >> okStub [
+	^ AWSHttpClientStub new
+		cannedResponse: (ZnResponse ok: (ZnEntity text: 'ok'));
+		yourself
+]
+
+{ #category : #'tests-object-key' }
+AWSS3RequestTest >> testAtKeyPutObjectEncodesHashInKey [
+	| stub |
+	stub := self okStub.
+	(self bucketWithStub: stub) atKey: 'dir/a#b.txt' putObject: 'body'.
+	self
+		assert: stub recordedUrl asString
+		equals: 'https://my-bucket.s3.amazonaws.com/dir/a%23b.txt'.
+	self assert: stub recordedUrl fragment isNil.
+]
+
+{ #category : #'tests-object-key' }
+AWSS3RequestTest >> testDeleteObjectKeyCannotAddVersionIdQuery [
+	| stub |
+	stub := self okStub.
+	(self bucketWithStub: stub) deleteObject: 'x?versionId=1'.
+	self assert: stub recordedUrl query isEmptyOrNil.
+	self
+		assert: stub recordedUrl asString
+		equals: 'https://my-bucket.s3.amazonaws.com/x%3FversionId=1'.
+]
+
+{ #category : #'tests-object-key' }
+AWSS3RequestTest >> testGetBucketPrefixKeepsPrefixAsOneQueryValue [
+	| stub query |
+	stub := self okStub.
+	(self bucketWithStub: stub) getBucketPrefix: 'a&max-keys=1'.
+	query := stub recordedUrl query.
+	self assert: query keys asArray equals: #( 'prefix' ).
+	self assert: (query at: 'prefix') equals: 'a&max-keys=1'.
+]
+
+{ #category : #'tests-object-key' }
+AWSS3RequestTest >> testGetObjectKeyCannotSelectSubresource [
+	"A key such as '?policy=' must address an object, not the bucket's
+	 policy subresource, in both the URL sent and the signed request."
+	| stub canonicalLines |
+	stub := self okStub.
+	(self bucketWithStub: stub) getObject: '?policy='.
+	self assert: stub recordedUrl query isEmptyOrNil.
+	self
+		assert: stub recordedUrl asString
+		equals: 'https://my-bucket.s3.amazonaws.com/%3Fpolicy='.
+	canonicalLines := (SignatureV4 new
+		createCanonicalRequest: stub recordedRequest
+		andOption: nil) lines.
+	self assert: (canonicalLines at: 2) equals: '/%3Fpolicy%3D'.
+	self assert: (canonicalLines at: 3) equals: ''.
+]
+
+{ #category : #'tests-object-key' }
+AWSS3RequestTest >> testGetObjectTakesPercentSignLiterally [
+	| stub |
+	stub := self okStub.
+	(self bucketWithStub: stub) getObject: 'a%20b'.
+	self
+		assert: stub recordedUrl asString
+		equals: 'https://my-bucket.s3.amazonaws.com/a%2520b'.
+]
+
 { #category : #'tests-signing' }
 AWSS3RequestTest >> testCreateRequestSetsSignedDateAndAuthorization [
 	| request auth |

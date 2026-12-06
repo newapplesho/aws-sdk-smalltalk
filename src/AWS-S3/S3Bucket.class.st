@@ -19,7 +19,7 @@ S3Bucket class >> named: bucketName [
 S3Bucket >> atKey: key putObject: anObject [
 	| requestBody request |
 	requestBody := anObject.
-	request := self service createRequest: requestBody url: '/', key method: #PUT andBucketName: self bucketName.
+	request := self service createRequest: requestBody url: (self urlForKey: key) method: #PUT andBucketName: self bucketName.
 	^ self client request: request andOption: nil.
 
 ]
@@ -45,7 +45,7 @@ S3Bucket >> client [
 S3Bucket >> deleteObject: key [
 	| request requestBody |
 	requestBody := ''.
-	request := self service createRequest: requestBody url: '/', key method: #DELETE andBucketName: self bucketName.
+	request := self service createRequest: requestBody url: (self urlForKey: key) method: #DELETE andBucketName: self bucketName.
 	^ self client request: request  andOption: nil.
 	
 ]
@@ -64,7 +64,11 @@ S3Bucket >> getBucket [
 S3Bucket >> getBucketPrefix: aString [
 	| request requestBody |
 	requestBody := ''.
-	request := self service createRequest: requestBody url: '/?prefix=',aString method: #GET andBucketName: self bucketName.
+	request := self service
+		createRequest: requestBody
+		url: ('/' asZnUrl queryAt: 'prefix' put: aString; yourself)
+		method: #GET
+		andBucketName: self bucketName.
 	^ self client request: request andOption: nil.
 	
 	
@@ -74,7 +78,7 @@ S3Bucket >> getBucketPrefix: aString [
 S3Bucket >> getObject: aString [
 	| request requestBody |
 	requestBody := ''.
-	request := self service createRequest: requestBody url: '/',aString method: #GET andBucketName: self bucketName.
+	request := self service createRequest: requestBody url: (self urlForKey: aString) method: #GET andBucketName: self bucketName.
 	^ self client request: request andOption: nil.
 	
 ]
@@ -111,4 +115,15 @@ S3Bucket >> service [
 { #category : #accessing }
 S3Bucket >> service: anObject [
 	^ service := anObject
+]
+
+{ #category : #private }
+S3Bucket >> urlForKey: aKeyString [
+	"Answer the request URL for the object key aKeyString. Each $/-separated
+	 part is added as a path segment, so ZnUrl percent-encodes characters such
+	 as ? and # instead of parsing them as a query or fragment. A key is taken
+	 literally: it must not be percent-encoded by the caller."
+	^ '/' asZnUrl
+		addPathSegments: (aKeyString splitOn: $/);
+		yourself
 ]

@@ -51,3 +51,4 @@ make ui      # open the Pharo GUI
 See [docs/development.md](docs/development.md) for the full workflow (including
 the local emulators the integration tests need), [docs/architecture.md](docs/architecture.md)
 for the class design, and [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.
+What is done and what is planned is listed in [ROADMAP.md](ROADMAP.md).

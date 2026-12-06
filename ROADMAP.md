@@ -78,4 +78,5 @@ open an issue.
 ## Project
 - [ ] Load `AWS-SNS`, `AWS-STS` and `AWS-CloudFront` in the `Tests` group of
       `BaselineOfAWS`, so the CI `build` job covers their tests once they exist.
-- [ ] A lint step (`make lint`) with Pharo's lint rules (Renraku).
+- [x] A lint step (`make lint`) with Pharo's lint rules (Renraku) —
+      [#48](https://github.com/newapplesho/aws-sdk-smalltalk/pull/48).

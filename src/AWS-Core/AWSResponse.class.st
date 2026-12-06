@@ -11,7 +11,7 @@ Class {
 	#instVars : [
 		'response'
 	],
-	#category : #'AWS-Core-Core'
+	#category : #'AWS-Core-Base'
 }
 
 { #category : #'instance creation' }

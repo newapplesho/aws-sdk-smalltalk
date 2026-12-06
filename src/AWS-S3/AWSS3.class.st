@@ -8,7 +8,7 @@ and signs it; S3Bucket also uses it. I use AWSS3Config and S3Client.
 Class {
 	#name : #AWSS3,
 	#superclass : #AWSService,
-	#category : #'AWS-S3-Core'
+	#category : #'AWS-S3-Base'
 }
 
 { #category : #public }

@@ -7,7 +7,7 @@ status.
 Class {
 	#name : #S3Client,
 	#superclass : #AWSClient,
-	#category : #'AWS-S3-Core'
+	#category : #'AWS-S3-Base'
 }
 
 { #category : #defaults }

@@ -6,7 +6,7 @@ other config classes I keep no class-side default instance.
 Class {
 	#name : #AWSIAMConfig,
 	#superclass : #AWSConfig,
-	#category : #'AWS-Core-Core'
+	#category : #'AWS-Core-Base'
 }
 
 { #category : #defaults }

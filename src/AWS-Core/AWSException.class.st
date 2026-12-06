@@ -11,7 +11,7 @@ Class {
 	#instVars : [
 		'properties'
 	],
-	#category : #'AWS-Core-Core'
+	#category : #'AWS-Core-Base'
 }
 
 { #category : #accessing }

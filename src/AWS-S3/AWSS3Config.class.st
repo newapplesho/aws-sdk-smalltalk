@@ -10,7 +10,7 @@ Class {
 	#classInstVars : [
 		'default'
 	],
-	#category : #'AWS-S3-Core'
+	#category : #'AWS-S3-Base'
 }
 
 { #category : #'instance creation' }

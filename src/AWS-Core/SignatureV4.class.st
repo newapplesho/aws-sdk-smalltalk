@@ -9,7 +9,7 @@ DynamoDBRawClient call me.
 Class {
 	#name : #SignatureV4,
 	#superclass : #Object,
-	#category : #'AWS-Core-Core'
+	#category : #'AWS-Core-Base'
 }
 
 { #category : #creating }

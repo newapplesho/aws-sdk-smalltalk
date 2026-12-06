@@ -7,7 +7,7 @@ and answers the ZnResponse from a plain AWSClient. I use AWSLambdaConfig.
 Class {
 	#name : #AWSLambda,
 	#superclass : #AWSService,
-	#category : #'AWS-Lambda-Core'
+	#category : #'AWS-Lambda-Base'
 }
 
 { #category : #private }

@@ -12,7 +12,7 @@ Class {
 		'resultStream',
 		'searcher'
 	],
-	#category : #'AWS-DynamoDB-Core'
+	#category : #'AWS-DynamoDB-Base'
 }
 
 { #category : #'instance creation' }

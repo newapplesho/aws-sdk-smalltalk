@@ -9,7 +9,7 @@ Class {
 	#classInstVars : [
 		'default'
 	],
-	#category : #'AWS-Lambda-Core'
+	#category : #'AWS-Lambda-Base'
 }
 
 { #category : #'instance creation' }

@@ -18,7 +18,7 @@ Class {
 		'lastEvaluatedKey',
 		'numberOfResultsToFetch'
 	],
-	#category : #'AWS-DynamoDB-Core'
+	#category : #'AWS-DynamoDB-Base'
 }
 
 { #category : #public }

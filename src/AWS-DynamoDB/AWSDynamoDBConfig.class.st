@@ -11,7 +11,7 @@ Class {
 	#classInstVars : [
 		'default'
 	],
-	#category : #'AWS-DynamoDB-Core'
+	#category : #'AWS-DynamoDB-Base'
 }
 
 { #category : #'instance creation' }

@@ -13,7 +13,7 @@ Class {
 		'awsConfig',
 		'httpClient'
 	],
-	#category : #'AWS-Core-Core'
+	#category : #'AWS-Core-Base'
 }
 
 { #category : #'instance creation' }

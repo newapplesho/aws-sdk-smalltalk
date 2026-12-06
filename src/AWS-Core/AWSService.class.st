@@ -10,7 +10,7 @@ Class {
 		'dateTimeOverride',
 		'awsConfig'
 	],
-	#category : #'AWS-Core-Core'
+	#category : #'AWS-Core-Base'
 }
 
 { #category : #'instance creation' }

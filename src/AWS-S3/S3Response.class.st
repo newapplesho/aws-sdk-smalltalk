@@ -6,7 +6,7 @@ AWSException whose messageText is the Code element of the error document.
 Class {
 	#name : #S3Response,
 	#superclass : #AWSResponse,
-	#category : #'AWS-S3-Core'
+	#category : #'AWS-S3-Base'
 }
 
 { #category : #evaluating }

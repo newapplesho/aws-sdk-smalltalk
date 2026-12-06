@@ -1,3 +1,11 @@
+"
+I represent one DynamoDB table (tableNamed:) and offer item-level messages:
+putItem:, getItemBy:, deleteItem:, queryKeyConditionExpressionString:binding:,
+scan:, describeTable and listTables. I convert items with a DynamoDBMapper and
+send DynamoDBOperations through a DynamoDBRawClient in action:, which answers
+the parsed response JSON and does not signal AWSException on an error status;
+the last ZnResponse is kept in response.
+"
 Class {
 	#name : #DynamoDBTable,
 	#superclass : #Object,
@@ -10,7 +18,7 @@ Class {
 		'lastEvaluatedKey',
 		'numberOfResultsToFetch'
 	],
-	#category : #'AWS-DynamoDB'
+	#category : #'AWS-DynamoDB-Core'
 }
 
 { #category : #public }

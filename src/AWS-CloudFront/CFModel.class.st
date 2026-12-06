@@ -1,3 +1,10 @@
+"
+I am the abstract superclass of the CloudFront XML request models
+(CFInvalidationBatch, CFPaths). asXMLString writes me to a string through
+xmlWriteOn:, which emits an XML declaration and then xmlWriteContentOn:
+(empty here). cfTimeStampPrintString answers the current UTC date and time
+as a digit string.
+"
 Class {
 	#name : #CFModel,
 	#superclass : #Object,
@@ -10,7 +17,7 @@ CFModel >> asXMLString [
 		self xmlWriteOn: str ].
 ]
 
-{ #category : #utility }
+{ #category : #utilities }
 CFModel >> cfTimeStampPrintString [
 	| dt t  |
 	dt := DateAndTime now asUTC.

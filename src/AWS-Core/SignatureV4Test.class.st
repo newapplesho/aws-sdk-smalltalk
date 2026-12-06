@@ -4,15 +4,6 @@ Class {
 	#category : #'AWS-Core-Tests'
 }
 
-{ #category : #running }
-SignatureV4Test >> setUp [
-
-]
-
-{ #category : #running }
-SignatureV4Test >> tearDown [
-]
-
 { #category : #'tests-private' }
 SignatureV4Test >> testCreatAuthorizationAndConfigAndDateTimeAndOption [
 

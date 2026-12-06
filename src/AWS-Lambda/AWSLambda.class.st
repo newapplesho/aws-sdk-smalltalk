@@ -1,7 +1,13 @@
+"
+I am the AWSService facade for AWS Lambda. invokeLambda:withPayload: POSTs
+the payload to /2015-03-31/functions/<name>/invocations with a
+RequestResponse invocation type, signed through createRequest:url:method:,
+and answers the ZnResponse from a plain AWSClient. I use AWSLambdaConfig.
+"
 Class {
 	#name : #AWSLambda,
 	#superclass : #AWSService,
-	#category : #'AWS-Lambda'
+	#category : #'AWS-Lambda-Core'
 }
 
 { #category : #private }

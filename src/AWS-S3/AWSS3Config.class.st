@@ -1,10 +1,16 @@
+"
+I am the AWSConfig for Amazon S3. My class-side default answers a cached
+instance from defaultS3Setting (serviceName s3, region ap-northeast-1); the
+class-side initialize clears it. My hostUrl defaults to s3.amazonaws.com for
+us-east-1 and to s3-<region>.amazonaws.com for any other region.
+"
 Class {
 	#name : #AWSS3Config,
 	#superclass : #AWSConfig,
 	#classInstVars : [
 		'default'
 	],
-	#category : #'AWS-S3'
+	#category : #'AWS-S3-Core'
 }
 
 { #category : #'instance creation' }

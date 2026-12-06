@@ -1,3 +1,9 @@
+"
+I am the abstract superclass of the DynamoDB request objects. I keep the
+request parameters in a modifiers Dictionary, which DynamoDBTable>>action:
+writes as the JSON body, and subclasses answer the action name through
+operationType. tableName: stores the TableName parameter.
+"
 Class {
 	#name : #DynamoDBOperations,
 	#superclass : #Object,

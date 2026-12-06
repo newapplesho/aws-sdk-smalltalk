@@ -1,3 +1,8 @@
+"
+I am the DynamoDBOperations subclass for the DynamoDB DeleteItem action.
+key:, expected: and returnValues: store the Key, Expected and ReturnValues
+request parameters in my modifiers. DynamoDBTable>>deleteItem: creates me.
+"
 Class {
 	#name : #DynamoDBDeleteItem,
 	#superclass : #DynamoDBOperations,

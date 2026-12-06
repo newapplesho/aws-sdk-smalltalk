@@ -29,7 +29,7 @@ Class {
 	#instVars : [
 		'settingsDict'
 	],
-	#category : #'AWS-Core'
+	#category : #'AWS-Core-Core'
 }
 
 { #category : #'instance creation' }

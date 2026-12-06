@@ -25,7 +25,7 @@ happens here.
 Class {
 	#name : #DynamoDBMapper,
 	#superclass : #Object,
-	#category : #'AWS-DynamoDB'
+	#category : #'AWS-DynamoDB-Core'
 }
 
 { #category : #encoding }

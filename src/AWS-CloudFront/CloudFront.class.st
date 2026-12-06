@@ -1,3 +1,11 @@
+"
+I am the AWSService facade for Amazon CloudFront invalidations on the
+distribution set with distributionId:. getInvalidationList,
+getInvalidation: and postInvalidation: (an XML string or a
+CFInvalidationBatch) build and sign their ZnRequests inline and send them
+through a CloudFrontClient. I use AWSCFConfig, and the apiVersion from the
+config forms the start of the request path.
+"
 Class {
 	#name : #CloudFront,
 	#superclass : #AWSService,

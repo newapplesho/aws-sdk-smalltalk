@@ -1,10 +1,17 @@
+"
+I am the AWSConfig for Amazon DynamoDB. My class-side default answers a
+cached instance from defaultDynamoDBSetting (serviceName DynamoDB, region
+ap-northeast-1, apiVersion 20120810), which DynamoDBRawClient uses for its
+x-amz-target header. developmentDynamoDBSetting resets the default and points
+it at DynamoDB Local on localhost:8000 without SSL, with sample keys.
+"
 Class {
 	#name : #AWSDynamoDBConfig,
 	#superclass : #AWSConfig,
 	#classInstVars : [
 		'default'
 	],
-	#category : #'AWS-DynamoDB'
+	#category : #'AWS-DynamoDB-Core'
 }
 
 { #category : #'instance creation' }

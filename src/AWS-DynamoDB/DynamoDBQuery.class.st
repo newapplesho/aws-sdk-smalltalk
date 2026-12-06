@@ -1,3 +1,10 @@
+"
+I am the DynamoDBOperations subclass for the DynamoDB Query action. My
+setters (keyConditionExpression:, expressionAttributeValues:, keyConditions:,
+attributesToGet:, exclusiveStartKey:, limit:, setSelect:,
+setSelectAllAttributes) store request parameters in my modifiers.
+DynamoDBTable>>queryKeyConditionExpressionString:binding: creates me.
+"
 Class {
 	#name : #DynamoDBQuery,
 	#superclass : #DynamoDBOperations,

@@ -15,6 +15,7 @@ A `Makefile` wraps a local Pharo image in `pharo-local/` (see
 make setup     # one-time: download Pharo 14 image + VM into pharo-local/
 make load      # load/reload the project into the image
 make test      # run tests headless (pattern AWS.*, broader than what CI runs — see below)
+make lint      # run Pharo lint rules on the loaded code (exit 1 on a finding)
 make ui        # open the Pharo GUI
 make ddb-up    # start DynamoDB Local  (AWS-DynamoDB integration tests)
 make floci-up  # start floci emulator  (AWS-S3 integration tests)

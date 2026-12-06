@@ -24,6 +24,7 @@ currently CI-tested versions). To use a different version, override
 ```bash
 make load    # load (or reload) the project into pharo-local/Pharo.image
 make test    # run tests headless (JUnit XML), pattern AWS.* — see "Test scope" below
+make lint    # run Pharo lint rules on the loaded code — see "Lint" below
 make ui      # open the Pharo GUI on the loaded image
 make help    # list targets
 ```
@@ -198,6 +199,24 @@ that need no emulator, narrow the pattern, e.g. `make test TEST_PATTERN=AWS-Core
 
 See `.claude/rules/testing.md` and `.claude/rules/project-conventions.md` for
 the full detail on this constraint and on the two existing test styles.
+
+## Lint
+
+```bash
+make lint
+```
+
+`make lint` runs Pharo's lint rules (Renraku: the critiques that the System
+Browser shows below the code) on `BaselineOfAWS` and on every `AWS-*` package.
+It prints one line per finding and exits with status 1 if any finding remains.
+Like `make test`, it checks the code loaded in the image, so run `make load`
+first. CI does not run it.
+
+The `ignored` dictionary in `scripts/lint.st` lists the findings that this
+project accepts on purpose, each with its reason. Each key is one finding line
+exactly as the script prints it (`<class or method> | <rule name>`), so an
+ignored finding does not hide the same rule on other classes or methods. The
+set of rules can differ between Pharo versions.
 
 ## CI
 

@@ -50,6 +50,12 @@ folder on disk) but are tagged with a suffixed Pharo category, e.g.
 tests/model classes should follow this same in-folder, suffixed-category
 pattern rather than creating a new physical package.
 
+In a package that has such a tag, the other classes carry the `Core` tag
+(`#category : #'AWS-S3-Core'`): Pharo's lint rule "Uncategorized class -
+missing class tag" reports an untagged class next to tagged ones (`make lint`).
+`AWS-SNS`, `AWS-STS` and `AWS-CloudFront` have no tags yet; give their classes
+`Core` when a `Tests` class is added there.
+
 ## Protocol / Category Names in Use
 
 In addition to the standard set in `pharo-syntax.md`, the existing code uses

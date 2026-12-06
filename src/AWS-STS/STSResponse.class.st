@@ -1,10 +1,15 @@
+"
+I am the AWSResponse for STS. value parses an XML body with XMLDOMParser and
+answers the raw contents for any other body. On an error status I signal an
+AWSException whose messageText is the Code element of the error document.
+"
 Class {
 	#name : #STSResponse,
 	#superclass : #AWSResponse,
 	#category : #'AWS-STS'
 }
 
-{ #category : #accessing }
+{ #category : #evaluating }
 STSResponse >> value [
 	| result exception |
 	result := (self response hasEntity and: [ self response contentType sub = 'xml' ])

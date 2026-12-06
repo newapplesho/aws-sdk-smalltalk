@@ -24,6 +24,7 @@ Class {
 DynamoDBTableTest >> setUp [
 	| dy operationName requestBody resp |
 	
+	super setUp.
 	AWSDynamoDBConfig initialize.
 	AWSDynamoDBConfig developmentDynamoDBSetting.
 	
@@ -69,6 +70,7 @@ DynamoDBTableTest >> tearDown [
 	requestBody := NeoJSONWriter toString: (Dictionary new at:'TableName' put: self tableName; yourself).
 	resp := dy operationName:  operationName contents: requestBody.
 	NeoJSONReader fromString: resp contents.
+	super tearDown
 ]
 
 { #category : #'tests-api-deleteItem' }

@@ -1,7 +1,14 @@
+"
+I am the AWSService facade for Amazon S3 at the bucket level: listBuckets,
+createBucket:, deleteBucket:, bucketNamed: and getBucket:. My
+createRequest:url:method:andBucketName: builds a request whose host is
+<bucket>.<endpoint> when a bucket name is given, sets x-amz-content-sha256
+and signs it; S3Bucket also uses it. I use AWSS3Config and S3Client.
+"
 Class {
 	#name : #AWSS3,
 	#superclass : #AWSService,
-	#category : #'AWS-S3'
+	#category : #'AWS-S3-Core'
 }
 
 { #category : #public }

@@ -1,3 +1,10 @@
+"
+I collect the items of a DynamoDBTable page by page (DynamoDBTable>>enumerator
+creates me). with: runs a first Scan of numberOfResultsToFetch items into my
+resultStream; fetchNextUnits scans the next page from the table's
+lastEvaluatedKey, and atEnd is true when the table holds no lastEvaluatedKey.
+I only scan; I never send a Query.
+"
 Class {
 	#name : #DynamoDBQueryOrScanResultEnumerator,
 	#superclass : #Object,
@@ -5,7 +12,7 @@ Class {
 		'resultStream',
 		'searcher'
 	],
-	#category : #'AWS-DynamoDB'
+	#category : #'AWS-DynamoDB-Base'
 }
 
 { #category : #'instance creation' }

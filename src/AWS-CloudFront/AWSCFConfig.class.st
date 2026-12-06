@@ -1,3 +1,10 @@
+"
+I am the AWSConfig for Amazon CloudFront, used by the CloudFront service.
+My class-side default answers a cached instance from defaultCFSetting
+(serviceName cloudfront, region us-east-1, apiVersion 2016-09-29); the
+class-side initialize clears it. My hostUrl defaults to the global endpoint
+cloudfront.amazonaws.com, with no region in the host name.
+"
 Class {
 	#name : #AWSCFConfig,
 	#superclass : #AWSConfig,

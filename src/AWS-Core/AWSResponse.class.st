@@ -1,10 +1,17 @@
+"
+I wrap a ZnResponse (on:) and turn it into a result with value: I parse the
+body as JSON with NeoJSONReader, answer it on a success status, and
+otherwise signal an AWSException carrying the parsed body and its message
+field. AWSClient>>readFromResponse: creates me through defaultResponseClass;
+S3Response, SNSResponse and STSResponse override value for XML bodies.
+"
 Class {
 	#name : #AWSResponse,
 	#superclass : #Object,
 	#instVars : [
 		'response'
 	],
-	#category : #'AWS-Core'
+	#category : #'AWS-Core-Base'
 }
 
 { #category : #'instance creation' }
@@ -28,7 +35,7 @@ AWSResponse >> response: anObject [
 	response := anObject
 ]
 
-{ #category : #accessing }
+{ #category : #evaluating }
 AWSResponse >> value [
 	| responseJson exception |
 	responseJson := NeoJSONReader fromString: self response contents.

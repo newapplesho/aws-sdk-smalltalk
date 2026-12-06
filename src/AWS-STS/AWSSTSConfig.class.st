@@ -1,3 +1,9 @@
+"
+I am the AWSConfig for AWS STS. My class-side default answers a cached
+instance from defaultSTSSetting (serviceName sts, region ap-northeast-1); the
+class-side initialize clears it. My instance-side apiVersion always answers
+2011-06-15, whatever value is stored in the config.
+"
 Class {
 	#name : #AWSSTSConfig,
 	#superclass : #AWSConfig,

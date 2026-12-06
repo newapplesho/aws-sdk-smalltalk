@@ -1,7 +1,15 @@
+"
+I compute the AWS Signature Version 4 Authorization header value for a
+ZnRequest. The class-side creatAuthorization:andConfig:andDateTime:andOption:
+builds the canonical request, the string to sign and the derived signing key
+from the config's secretKey, regionName and serviceName, using SHA256 and
+its HMAC. Every header except Accept is signed. AWSService>>signRequest: and
+DynamoDBRawClient call me.
+"
 Class {
 	#name : #SignatureV4,
 	#superclass : #Object,
-	#category : #'AWS-Core'
+	#category : #'AWS-Core-Base'
 }
 
 { #category : #creating }

@@ -1,3 +1,9 @@
+"
+I am the DynamoDBOperations subclass for the DynamoDB PutItem action. item:,
+conditionExpression: and expressionAttributeValues: store the Item,
+ConditionExpression and ExpressionAttributeValues request parameters in my
+modifiers. The putItem: methods of DynamoDBTable create me.
+"
 Class {
 	#name : #DynamoDBPutItem,
 	#superclass : #DynamoDBOperations,

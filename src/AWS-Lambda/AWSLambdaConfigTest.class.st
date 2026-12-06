@@ -7,7 +7,7 @@ Class {
 	#category : #'AWS-Lambda-Tests'
 }
 
-{ #category : #test }
+{ #category : #tests }
 AWSLambdaConfigTest >> testEndpoint [
 	| awsConfig |
 	awsConfig := AWSLambdaConfig new.
@@ -21,7 +21,7 @@ AWSLambdaConfigTest >> testEndpoint [
 		equals: 'lambda.ap-northeast-1.amazonaws.com'
 ]
 
-{ #category : #test }
+{ #category : #tests }
 AWSLambdaConfigTest >> testHostUrl [
 	| awsConfig |
 	awsConfig := AWSLambdaConfig new.

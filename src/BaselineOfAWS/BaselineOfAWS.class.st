@@ -1,3 +1,11 @@
+"
+I am the Metacello baseline of this project. For common platforms I declare
+NeoJSON and XMLParser, each pinned to a commit, and the packages AWS-Core,
+AWS-DynamoDB, AWS-Lambda, AWS-S3, AWS-STS, AWS-CloudFront and AWS-SNS. Every
+service package requires AWS-Core; AWS-S3 and AWS-SNS also require
+XMLParser. The group Tests holds AWS-Core, AWS-S3, AWS-Lambda and
+AWS-DynamoDB, and the group CI holds Tests.
+"
 Class {
 	#name : #BaselineOfAWS,
 	#superclass : #BaselineOf,

@@ -1,3 +1,11 @@
+"
+I send a signed ZnRequest over HTTP for a service. request:andOption: takes
+the host from the request's host header, uses https unless the config's
+useSSL is false, executes the request with a fresh ZnClient (or the client
+injected with httpClient:) and answers the ZnResponse. Service clients such
+as S3Client, SNSClient and STSClient override it to pass the response
+through readFromResponse:, which wraps it in defaultResponseClass.
+"
 Class {
 	#name : #AWSClient,
 	#superclass : #Object,
@@ -5,7 +13,7 @@ Class {
 		'awsConfig',
 		'httpClient'
 	],
-	#category : #'AWS-Core'
+	#category : #'AWS-Core-Base'
 }
 
 { #category : #'instance creation' }
@@ -54,6 +62,11 @@ AWSClient >> defaultConfigClass [
 { #category : #defaults }
 AWSClient >> defaultHttpClient [
 	^ZnClient new
+]
+
+{ #category : #defaults }
+AWSClient >> defaultResponseClass [
+	^ AWSResponse
 ]
 
 { #category : #private }

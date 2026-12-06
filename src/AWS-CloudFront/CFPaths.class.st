@@ -1,3 +1,9 @@
+"
+I represent the Paths element of a CloudFront invalidation: an ordered
+collection of path strings (addPath:) written with XMLWriter as a Quantity
+and an Items list of Path elements. My xmlWriteOn: overrides the one in
+CFModel and writes no XML declaration. CFInvalidationBatch embeds me.
+"
 Class {
 	#name : #CFPaths,
 	#superclass : #CFModel,

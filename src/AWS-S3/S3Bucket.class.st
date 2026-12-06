@@ -1,3 +1,10 @@
+"
+I represent one S3 bucket (named:) and offer the object-level messages
+atKey:putObject:, getObject:, deleteObject:, getBucket/listObjects and
+getBucketPrefix:/listObjectsPrefix:. I build requests with my service, an
+AWSS3 created on demand unless set with service:, and turn each object key
+into URL path segments in urlForKey:.
+"
 Class {
 	#name : #S3Bucket,
 	#superclass : #Object,
@@ -5,7 +12,7 @@ Class {
 		'bucketName',
 		'service'
 	],
-	#category : #'AWS-S3'
+	#category : #'AWS-S3-Base'
 }
 
 { #category : #'instance creation' }

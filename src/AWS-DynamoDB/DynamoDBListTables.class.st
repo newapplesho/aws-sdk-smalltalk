@@ -1,3 +1,9 @@
+"
+I am the DynamoDBOperations subclass for the DynamoDB ListTables action.
+exclusiveStartTableName: stores ExclusiveStartTableName in my modifiers.
+limit: stores its argument as a string under the lowercase key limit, not
+under Limit. DynamoDBTable>>listTables creates me.
+"
 Class {
 	#name : #DynamoDBListTables,
 	#superclass : #DynamoDBOperations,

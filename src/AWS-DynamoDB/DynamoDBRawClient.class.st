@@ -1,10 +1,17 @@
+"
+I am the low-level DynamoDB client. operationName:contents: POSTs a JSON
+string as UTF-8 to the config's endpoint with an x-amz-target header built
+from the config's serviceName, apiVersion and the operation name, and signs
+it inline with SignatureV4 (I am an AWSClient, not an AWSService). I answer
+the ZnResponse unparsed. My default config class is AWSDynamoDBConfig.
+"
 Class {
 	#name : #DynamoDBRawClient,
 	#superclass : #AWSClient,
 	#classInstVars : [
 		'default'
 	],
-	#category : #'AWS-DynamoDB'
+	#category : #'AWS-DynamoDB-Base'
 }
 
 { #category : #defaults }

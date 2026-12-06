@@ -1,3 +1,9 @@
+"
+I represent a CloudFront InvalidationBatch request body. I hold a CFPaths
+(addPath: appends to it) and write it, plus a CallerReference built from the
+current UTC time, as XML with the 2016-09-29 CloudFront namespace.
+CloudFront>>postInvalidation: accepts me and sends my asXMLString.
+"
 Class {
 	#name : #CFInvalidationBatch,
 	#superclass : #CFModel,

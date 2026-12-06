@@ -1,3 +1,8 @@
+"
+I am the AWSClient used by STS. My request:andOption: passes the ZnResponse
+through readFromResponse:, so callers get the STSResponse value: a parsed
+XML document or the raw contents, or an AWSException on an error status.
+"
 Class {
 	#name : #STSClient,
 	#superclass : #AWSClient,

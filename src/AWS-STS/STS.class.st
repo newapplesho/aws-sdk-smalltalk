@@ -1,3 +1,9 @@
+"
+I am the AWSService facade for AWS STS. assumeRoleRoleArn:roleSessionName:
+and getSessionToken POST a signed Action query and answer the parsed XML
+from an STSClient. I do not copy the returned credentials into any
+AWSConfig. I use AWSSTSConfig.
+"
 Class {
 	#name : #STS,
 	#superclass : #AWSService,

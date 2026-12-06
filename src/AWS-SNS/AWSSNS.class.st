@@ -1,3 +1,11 @@
+"
+I am the AWSService facade for Amazon SNS platform applications and
+endpoints: listPlatformApplications, getPlatformApplicationAttributes:,
+listEndpointsByPlatformApplication:, createPlatformEndpoint:inApplication:,
+setEndpointAttributes:endpoint: and publishMessage:arn:. Each POSTs an
+Action query through an SNSClient. createPlatformEndpoint: ignores its
+argument and sends a fixed application ARN and token.
+"
 Class {
 	#name : #AWSSNS,
 	#superclass : #AWSService,
@@ -88,7 +96,7 @@ request := self createRequest: requestBody url: url method: #POST .
 	^ self client request: request andOption: nil.
 ]
 
-{ #category : #'as yet unclassified' }
+{ #category : #public }
 AWSSNS >> publishMessage: aString arn: arn [
 	| url request requestBody |
 	url := '/' asZnUrl.

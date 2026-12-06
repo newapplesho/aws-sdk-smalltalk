@@ -1,3 +1,9 @@
+"
+I am the DynamoDBOperations subclass for the DynamoDB Scan action.
+attributesToGet:, exclusiveStartKey:, limit:, setSelect: and
+setSelectAllAttributes store request parameters in my modifiers.
+DynamoDBTable>>scanNumberOfResultsToFetch:andLastEvaluatedKey: creates me.
+"
 Class {
 	#name : #DynamoDBScan,
 	#superclass : #DynamoDBOperations,

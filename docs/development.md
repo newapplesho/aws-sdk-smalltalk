@@ -59,9 +59,15 @@ Dependencies are fixed at commit SHAs with
 places:
 
 - `BaselineOfAWS>>baseline:` pins the direct dependencies (`NeoJSON`,
-  `XMLParser`). The original ref is kept as a comment, e.g.
-  `'github://svenvc/NeoJSON:11e274dd.../repository' "master"`. Everyone who
-  loads this project gets these SHAs.
+  `XMLParser`). The ref the SHA was taken from is kept as a comment after it,
+  and `outdated` / `update` read it to find newer versions:
+
+  | Dependency | Comment | A newer version is |
+  |------------|---------|--------------------|
+  | `NeoJSON` | `"master"` | a new commit on `master` |
+  | `XMLParser` | `"v3.6.3"` | a tag with a higher number |
+
+  Everyone who loads this project gets these SHAs.
 - `metacello.lock.st` (repository root, generated, do not edit by hand) locks
   the whole tree, including the dependencies of `XMLParser`
   (`BitmapCharacterSet`, `OrderPreservingDictionary`, `XMLWriter`), whose own
@@ -70,38 +76,54 @@ places:
   (`#preLoading` in `.smalltalk.ston` and `.smalltalk.ci-integration.ston`).
   People who load this project from their own image do not evaluate it.
 
-Dependabot does not update these SHAs.
+Dependabot does not update these SHAs. Use metacello-pin's `outdated` to see
+whether a newer version exists.
 
 ### Updating the SHAs
 
-metacello-pin runs in its own Pharo image, not in `pharo-local/`. One-time
-setup:
+metacello-pin (v0.2.0 or later, which adds `outdated` and `update`) runs in
+its own Pharo image, not in `pharo-local/`. One-time setup:
 
 ```bash
 git clone https://github.com/newapplesho/pharo-metacello-pin
 cd pharo-metacello-pin
+git checkout v0.2.0
 make setup PHARO_VERSION=140
 make load
 ```
 
 Then, from `pharo-metacello-pin/pharo-local/`, with `REPO` set to the
 absolute path of this repository (set `GITHUB_TOKEN` to avoid the GitHub API
-rate limit):
+rate limit, e.g. `export GITHUB_TOKEN=$(gh auth token)`):
 
-1. In `src/BaselineOfAWS/BaselineOfAWS.class.st`, put the ref you want back in
-   place of the SHA (e.g. `'github://svenvc/NeoJSON:master/repository'`, or a
-   tag) and drop the old comment. `pin` only rewrites references that are not
-   pinned yet. You can also edit the SHA by hand.
-2. Pin the baseline, then regenerate the lock file:
+1. List newer versions. Nothing is changed; the exit status is 1 if any pin
+   is out of date:
 
    ```bash
-   ./pharo --headless Pharo.image metacello-pin pin "$REPO/src"
+   ./pharo --headless Pharo.image metacello-pin outdated "$REPO/src"
+   ```
+
+2. Move the pins. `update` rewrites the SHA and the comment together:
+
+   ```bash
+   ./pharo --headless Pharo.image metacello-pin update "$REPO/src"                              # every pin, to its newest version
+   ./pharo --headless Pharo.image metacello-pin update "$REPO/src" --package XMLParser          # only XMLParser
+   ./pharo --headless Pharo.image metacello-pin update "$REPO/src" --package XMLParser@v3.6.3   # XMLParser, to that tag or branch
+   ```
+
+   With `--package Name@ref`, the comment becomes `ref`, so this is also how
+   to switch a dependency from a branch to a tag.
+
+3. Regenerate the lock file and confirm that everything is pinned:
+
+   ```bash
    ./pharo --headless Pharo.image metacello-pin lock "$REPO/src" --output "$REPO/metacello.lock.st"
    ./pharo --headless Pharo.image metacello-pin check "$REPO/src"   # exit 1 if anything is unpinned
    ```
 
-3. Do a clean reload (delete `pharo-local/Pharo.image`, `make setup`,
-   `make load`) and run the tests.
+4. Review the diff of `BaselineOfAWS.class.st` and `metacello.lock.st`, do a
+   clean reload (delete `pharo-local/Pharo.image`, `make setup`, `make load`)
+   and run the tests.
 
 Always regenerate `metacello.lock.st` after changing a pin. A locked project
 is not replaced when the baseline asks for another version (metacello-pin

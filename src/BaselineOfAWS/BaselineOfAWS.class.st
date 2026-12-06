@@ -16,7 +16,7 @@ BaselineOfAWS >> baseline: spec [
 
 		spec baseline: 'XMLParser' with: [
 			spec repository:
-				'github://pharo-contributions/XML-XMLParser:26a888381174c154b02e908f27d9d5eead3d04ec/src' "master" ].
+				'github://pharo-contributions/XML-XMLParser:26a888381174c154b02e908f27d9d5eead3d04ec/src' "v3.6.3" ].
 
 		spec
 			package: 'AWS-Core' with: [ spec requires: #( 'NeoJSON' ) ];

@@ -6,9 +6,15 @@ Class {
 
 { #category : #public }
 STS >> assumeRoleRoleArn: aRoleArnString roleSessionName: roleSessionName [
-	| urlFormat url request |
-	urlFormat := '/?Action=AssumeRole&Version={Version}&RoleArn={RoleArn}&RoleSessionName={RoleSessionName}'.
-	url := urlFormat format: (Dictionary with: 'Version'-> self awsConfig apiVersion with: 'RoleArn'-> aRoleArnString with:  'RoleSessionName'-> roleSessionName).
+	| url request |
+	"Set each value with queryAt:put: so ZnUrl percent-encodes it; a & or =
+	 inside an argument cannot add another query parameter."
+	url := '/' asZnUrl.
+	url
+		queryAt: 'Action' put: 'AssumeRole';
+		queryAt: 'Version' put: self awsConfig apiVersion;
+		queryAt: 'RoleArn' put: aRoleArnString;
+		queryAt: 'RoleSessionName' put: roleSessionName.
 
 	request := ZnRequest empty.
 	request method: #POST.

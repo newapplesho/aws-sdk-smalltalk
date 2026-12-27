@@ -98,9 +98,11 @@ S3Bucket >> getObject: aString [
 
 { #category : #'public-listing' }
 S3Bucket >> listObjectPrefix: aString [
-	"This selector has a typo (singular 'Object'). Use listObjectsPrefix:."
-	self deprecated: 'Use #listObjectsPrefix: instead'.
-	^ self listObjectsPrefix: aString
+	"This selector has a typo (singular 'Object'). It keeps its old behaviour,
+	 answering the XML of one page like getBucketPrefix:, so that callers can
+	 move off it. Use listObjectsPrefix: for S3Object instances."
+	self deprecated: 'Use #listObjectsPrefix: (S3Object instances) or #getBucketPrefix: (XML)'.
+	^ self getBucketPrefix: aString
 ]
 
 { #category : #'public-listing' }
@@ -186,8 +188,16 @@ S3Bucket >> markerAfter: aMarkerOrNil in: aPage [
 
 { #category : #private }
 S3Bucket >> objectsFromListing: anXMLDocument [
+	"S3 sends <EncodingType>url</EncodingType> only when it percent-encoded the
+	 keys. A server that ignores encoding-type=url sends them raw; decoding
+	 those would turn + into a space."
+	| encoded |
+	encoded := (anXMLDocument root contentStringAt: 'EncodingType') = 'url'.
 	^ (anXMLDocument allElements select: [ :each | each name = 'Contents' ])
-		collect: [ :each | S3Object fromUrlEncodedXmlElement: each ]
+		collect: [ :each |
+			encoded
+				ifTrue: [ S3Object fromUrlEncodedXmlElement: each ]
+				ifFalse: [ S3Object fromXmlElement: each ] ]
 ]
 
 { #category : #printing }

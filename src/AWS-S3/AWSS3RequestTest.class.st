@@ -70,7 +70,8 @@ AWSS3RequestTest >> pageWithKeys: keys truncated: aBoolean [
 	^ self xmlResponse: (String streamContents: [ :out |
 		out
 			nextPutAll: '<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">';
-			nextPutAll: '<IsTruncated>' , aBoolean printString , '</IsTruncated>'.
+			nextPutAll: '<IsTruncated>' , aBoolean printString , '</IsTruncated>';
+			nextPutAll: '<EncodingType>url</EncodingType>'.
 		keys do: [ :each |
 			out
 				nextPutAll: '<Contents><Key>' , each urlEncoded , '</Key>';
@@ -119,6 +120,32 @@ AWSS3RequestTest >> testListObjectsDecodesUrlEncodedKey [
 		(self pageWithKeys: { key } truncated: false) })) listObjects.
 	self assert: objects first key equals: key.
 	self assert: 'a+b%2Bc%0Dd' urlDecoded equals: key
+]
+
+{ #category : #'tests-listing' }
+AWSS3RequestTest >> testListObjectsKeepsKeysRawWithoutEncodingType [
+	"A server that ignores encoding-type=url sends raw keys and no EncodingType."
+	| stub |
+	stub := AWSHttpClientStub new
+		cannedResponse: (self xmlResponse:
+			'<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
+			, '<IsTruncated>false</IsTruncated>'
+			, '<Contents><Key>c++/a%zz</Key><Size>1</Size></Contents>'
+			, '</ListBucketResult>');
+		yourself.
+	self assert: (self bucketWithStub: stub) listObjects first key equals: 'c++/a%zz'
+]
+
+{ #category : #'tests-listing' }
+AWSS3RequestTest >> testListObjectPrefixStillAnswersXml [
+	"The deprecated singular selector keeps answering one page of XML."
+	| stub result |
+	stub := self listingStub.
+	result := [ (self bucketWithStub: stub) listObjectPrefix: 'a/' ]
+		on: Deprecation
+		do: [ :warning | warning resume ].
+	self assert: (result isKindOf: XMLDocument).
+	self assert: (stub recordedUrl query at: 'prefix') equals: 'a/'
 ]
 
 { #category : #'tests-listing' }

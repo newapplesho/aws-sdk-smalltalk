@@ -29,7 +29,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up Smalltalk CI
-        uses: hpi-swa/setup-smalltalkCI@c0a3a3b942ac515b6c3846ca2f65802d353757ef # 1.6.3
+        uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
         with:
           smalltalk-image: ${{ matrix.smalltalk }}
       - name: Load Image and Run Tests
@@ -66,7 +66,7 @@ jobs:
           done
           echo "emulators did not become ready"; docker compose logs; exit 1
       - name: Set up Smalltalk CI
-        uses: hpi-swa/setup-smalltalkCI@c0a3a3b942ac515b6c3846ca2f65802d353757ef # 1.6.3
+        uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
         with:
           smalltalk-image: Pharo64-14
       - name: Load Image and Run Integration Tests

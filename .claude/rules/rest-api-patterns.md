@@ -144,23 +144,36 @@ caller.
 
 ## Response objects: JSON vs XML
 
-`AWSResponse` (`src/AWS-Core/AWSResponse.class.st`) is the JSON-only base.
-On an error status it signals through the shared `signalError:messageText:`,
-which falls back to the HTTP status line (e.g. `'403 Forbidden'`) when the
-body carries no message. `jsonErrorBody` keeps the raw contents when the
-error body is missing or is not JSON:
+`AWSResponse` (`src/AWS-Core/AWSResponse.class.st`) holds the one `value`
+for every service. On a success status it answers `parsedBody` (JSON by
+default). On an error status it parses the body again, keeping the raw
+contents if that fails (no body, or a proxy's HTML page), and signals through
+`signalError:messageText:`, which falls back to the HTTP status line (e.g.
+`'403 Forbidden'`) when `errorMessageIn:` finds nothing:
 
 ```smalltalk
 AWSResponse >> value [
+    "Answer the parsed body on a success status. Otherwise signal an
+     AWSException; when the error body cannot be parsed (missing, or in another
+     format such as a proxy's HTML page), its raw contents are kept instead."
     | errorBody |
     self response isSuccess
-        ifTrue: [ ^ NeoJSONReader fromString: self response contents ].
-    errorBody := self jsonErrorBody.
-    ^ self
-        signalError: errorBody
-        messageText: (errorBody isDictionary
-            ifTrue: [ errorBody at: 'message' ifAbsent: [ nil ] ]
-            ifFalse: [ nil ])
+        ifTrue: [ ^ self parsedBody ].
+    errorBody := [ self parsedBody ] on: Error do: [ self response contents ].
+    ^ self signalError: errorBody messageText: (self errorMessageIn: errorBody)
+]
+
+AWSResponse >> errorMessageIn: errorBody [
+    "Answer the message field of a JSON error body, or nil. XML subclasses
+     answer the error code instead."
+    ^ errorBody isDictionary
+        ifTrue: [ errorBody at: 'message' ifAbsent: [ nil ] ]
+        ifFalse: [ nil ]
+]
+
+AWSResponse >> parsedBody [
+    "Answer the body parsed as JSON. XML subclasses parse XML instead."
+    ^ NeoJSONReader fromString: self response contents
 ]
 
 AWSResponse >> signalError: errorBody messageText: aStringOrNil [
@@ -179,31 +192,34 @@ JSON is read and written with **NeoJSON** (`NeoJSONReader fromString:` /
 with string keys, so use `at:ifAbsent:` for optional fields (a bare `at:` on a
 missing key raises, unlike the old `JsonObject`).
 
-Services whose API returns XML (S3, SNS, STS) override `value` to branch on
-content type instead, and take the error code from the `Code` element with
-`AWSResponse>>xmlErrorCodeIn:`. That helper lives in AWS-Core, which does not
-depend on XMLParser, so it checks the body by protocol (`respondsTo: #root`)
-rather than by class. An error with no body (HEAD requests) or a non-XML body
-(a proxy's HTML page) then gets the status line as its messageText. E.g.
-`S3Response` (`src/AWS-S3/S3Response.class.st`):
+Services whose API returns XML (S3, SNS, STS) do not override `value`. They
+override `parsedBody` to parse XML, and `errorMessageIn:` to answer the
+error code through `AWSResponse>>xmlErrorCodeIn:`, which takes the first
+`Code` element (S3 puts it under `<Error>`, SNS and STS under
+`<ErrorResponse><Error>`). `xmlErrorCodeIn:` lives in AWS-Core, which does not
+depend on XMLParser, so it checks the body by protocol
+(`respondsTo: #allElements`) rather than by class. E.g. `S3Response`
+(`src/AWS-S3/S3Response.class.st`):
 
 ```smalltalk
-S3Response >> value [
-    | result |
-    result := (self response hasEntity and: [ self response contentType sub = 'xml' ])
+S3Response >> parsedBody [
+    ^ (self response hasEntity and: [ self response contentType sub = 'xml' ])
         ifTrue: [ XMLDOMParser parse: self response contents readStream ]
-        ifFalse: [ self response contents ].
-    self response isSuccess
-        ifTrue: [ ^ result ].
-    ^ self signalError: result messageText: (self xmlErrorCodeIn: result)
+        ifFalse: [ self response contents ]
+]
+
+S3Response >> errorMessageIn: errorBody [
+    ^ self xmlErrorCodeIn: errorBody
 ]
 
 AWSResponse >> xmlErrorCodeIn: errorBody [
-    "Answer the Code element of an XML error body (an XMLDocument), or nil when
-     the body is missing or is not XML. AWS-Core does not depend on XMLParser,
-     so I test the body by its protocol instead of its class."
-    (errorBody respondsTo: #root) ifFalse: [ ^ nil ].
-    ^ errorBody root ifNotNil: [ :root | root contentStringAt: 'Code' ]
+    "Answer the first Code element of an XML error body (an XMLDocument), or nil
+     when the body is missing or is not XML. S3 puts Code directly under <Error>;
+     SNS and STS put it under <ErrorResponse><Error>. AWS-Core does not depend on
+     XMLParser, so I test the body by its protocol instead of its class."
+    (errorBody respondsTo: #allElements) ifFalse: [ ^ nil ].
+    ^ (errorBody allElements detect: [ :each | each name = 'Code' ] ifNone: [ nil ])
+        ifNotNil: [ :code | code contentString ]
 ]
 ```
 

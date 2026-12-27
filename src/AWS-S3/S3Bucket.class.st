@@ -174,7 +174,7 @@ S3Bucket >> listingWithPrefix: aPrefixOrNil marker: aMarkerOrNil [
 		url: url
 		method: #GET
 		andBucketName: self bucketName.
-	^ self client request: request andOption: nil
+	^ self xmlFrom: (self client request: request andOption: nil)
 ]
 
 { #category : #private }
@@ -206,7 +206,8 @@ S3Bucket >> objectsFromListing: anXMLDocument [
 { #category : #'public-tagging' }
 S3Bucket >> atKey: aKey putTags: aDictionary [
 	"Replace the tags of the object aKey with aDictionary (tag key -> value).
-	 S3 requires a Content-MD5 header on this request (PutObjectTagging)."
+	 Keys and values are sent as their asString. S3 requires a Content-MD5
+	 header on this request (PutObjectTagging)."
 	| body request |
 	body := (self taggingXml: aDictionary) utf8Encoded.
 	request := self service
@@ -228,7 +229,7 @@ S3Bucket >> tagsAt: aKey [
 		url: (self taggingUrlForKey: aKey)
 		method: #GET
 		andBucketName: self bucketName.
-	xml := self client request: request andOption: nil.
+	xml := self xmlFrom: (self client request: request andOption: nil).
 	^ Dictionary newFrom: ((xml allElements select: [ :each | each name = 'Tag' ])
 		collect: [ :each | (each contentStringAt: 'Key') -> (each contentStringAt: 'Value') ])
 ]
@@ -244,11 +245,23 @@ S3Bucket >> taggingUrlForKey: aKey [
 S3Bucket >> taggingXml: aDictionary [
 	^ String streamContents: [ :out |
 		out nextPutAll: '<Tagging xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><TagSet>'.
-		aDictionary keysSortedSafely do: [ :key |
+		(aDictionary keys asSortedCollection: [ :a :b | a asString <= b asString ]) do: [ :key |
 			out
-				nextPutAll: '<Tag><Key>' , (self xmlEscaped: key) , '</Key><Value>';
-				nextPutAll: (self xmlEscaped: (aDictionary at: key)) , '</Value></Tag>' ].
+				nextPutAll: '<Tag><Key>' , (self xmlEscaped: key asString) , '</Key><Value>';
+				nextPutAll: (self xmlEscaped: (aDictionary at: key) asString) , '</Value></Tag>' ].
 		out nextPutAll: '</TagSet></Tagging>' ]
+]
+
+{ #category : #private }
+S3Bucket >> xmlFrom: aResult [
+	"Answer aResult, the value of a successful response, when it is parsed XML.
+	 S3Response answers the raw contents when the response is not labelled as
+	 XML, as an S3-compatible server or a proxy may do."
+	(aResult respondsTo: #allElements) ifFalse: [
+		AWSException new
+			properties: aResult;
+			signal: 'Expected an XML response from S3' ].
+	^ aResult
 ]
 
 { #category : #private }

@@ -331,6 +331,70 @@ AWSS3RequestTest >> testTagsAtAnswersTagDictionary [
 	self assert: stub recordedUrl path equals: 'dir/o.txt'
 ]
 
+{ #category : #'tests-errors' }
+AWSS3RequestTest >> testErrorWithMalformedXmlBodySignalsStatusLine [
+	| response |
+	response := ZnResponse new
+		statusLine: (ZnStatusLine code: 500);
+		headers: ZnHeaders defaultResponseHeaders;
+		entity: (ZnEntity with: '<Error><Code>Trunc' type: ZnMimeType applicationXml);
+		yourself.
+	self
+		should: [ (self bucketWithStub: (self stubAnswering: response)) getObject: 'a' ]
+		raise: AWSException
+		withExceptionDo: [ :e |
+			self assert: e messageText equals: '500 Internal Server Error'.
+			self assert: e properties equals: '<Error><Code>Trunc' ]
+]
+
+{ #category : #'tests-errors' }
+AWSS3RequestTest >> testErrorWithNestedCodeSignalsItsCode [
+	"SNS and STS put Code under <ErrorResponse><Error>; they share this code."
+	| response |
+	response := ZnResponse new
+		statusLine: (ZnStatusLine code: 403);
+		headers: ZnHeaders defaultResponseHeaders;
+		entity: (ZnEntity
+			with: '<ErrorResponse><Error><Type>Sender</Type>'
+				, '<Code>InvalidClientTokenId</Code><Message>bad token</Message>'
+				, '</Error><RequestId>r</RequestId></ErrorResponse>'
+			type: ZnMimeType applicationXml);
+		yourself.
+	self
+		should: [ (self bucketWithStub: (self stubAnswering: response)) getObject: 'a' ]
+		raise: AWSException
+		withExceptionDo: [ :e | self assert: e messageText equals: 'InvalidClientTokenId' ]
+]
+
+{ #category : #'tests-tagging' }
+AWSS3RequestTest >> testAtKeyPutTagsSendsNonStringValuesAsStrings [
+	| stub |
+	stub := self okStub.
+	(self bucketWithStub: stub)
+		atKey: 'o'
+		putTags: (Dictionary newFrom: { 'version' -> 2. #env -> 'prod' }).
+	self assert: (stub recordedRequest entity bytes utf8Decoded includesSubstring:
+		'<Tag><Key>env</Key><Value>prod</Value></Tag><Tag><Key>version</Key><Value>2</Value>')
+]
+
+{ #category : #'tests-tagging' }
+AWSS3RequestTest >> testTagsAtSignalsWhenResponseIsNotXml [
+	| stub |
+	stub := self stubAnswering: (ZnResponse ok: (ZnEntity text: '<Tagging/>')).
+	self
+		should: [ (self bucketWithStub: stub) tagsAt: 'o' ]
+		raise: AWSException
+		withExceptionDo: [ :e |
+			self assert: e messageText equals: 'Expected an XML response from S3' ]
+]
+
+{ #category : #'tests-listing' }
+AWSS3RequestTest >> testListObjectsSignalsWhenResponseIsNotXml [
+	| stub |
+	stub := self stubAnswering: (ZnResponse ok: (ZnEntity text: 'not xml')).
+	self should: [ (self bucketWithStub: stub) listObjects ] raise: AWSException
+]
+
 { #category : #'tests-tagging' }
 AWSS3RequestTest >> testTagsAtWithoutTagsIsEmpty [
 	| stub |

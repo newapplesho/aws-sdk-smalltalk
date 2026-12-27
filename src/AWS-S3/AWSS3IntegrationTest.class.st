@@ -59,6 +59,23 @@ AWSS3IntegrationTest >> bucketNames [
 	^ s3 listBuckets collect: [ :each | each bucketName ]
 ]
 
+{ #category : #'tests-objects' }
+AWSS3IntegrationTest >> testListObjectsAnswersPutObjects [
+	| bucket keys |
+	keys := #( 'a/sample.txt' 'b c+d.txt' ).
+	s3 createBucket: bucketName.
+	bucket := (s3 bucketNamed: bucketName) service: s3; yourself.
+	[ bucket atKey: keys first putObject: 'hello world'.
+	bucket atKey: keys last putObject: 'x'.
+	self
+		assert: (bucket listObjects collect: [ :each | each key ]) asSortedCollection asArray
+		equals: keys.
+	self
+		assert: ((bucket listObjectsPrefix: 'a/') collect: [ :each | each size ]) asArray
+		equals: #( 11 ) ]
+		ensure: [ keys do: [ :each | bucket deleteObject: each ] ]
+]
+
 { #category : #'tests-buckets' }
 AWSS3IntegrationTest >> testCreateBucketAppearsInListingThenDelete [
 	self deny: (self bucketNames includes: bucketName).

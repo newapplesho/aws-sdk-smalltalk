@@ -44,6 +44,202 @@ AWSS3RequestTest >> okStub [
 		yourself
 ]
 
+{ #category : #fixtures }
+AWSS3RequestTest >> listingStub [
+	"A ListObjects response with two objects, as the floci emulator sends it."
+	^ AWSHttpClientStub new
+		cannedResponse: (self xmlResponse: '<?xml version="1.0" encoding="UTF-8"?>'
+			, '<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
+			, '<Name>my-bucket</Name><Prefix/><MaxKeys>1000</MaxKeys>'
+			, '<IsTruncated>false</IsTruncated>'
+			, '<Contents><Key>a%2Fsample.txt</Key>'
+			, '<LastModified>2026-12-06T04:29:07Z</LastModified>'
+			, '<ETag>"5eb63bbbe01eeed093cb22bb8f5acdc3"</ETag>'
+			, '<Size>11</Size><StorageClass>STANDARD</StorageClass></Contents>'
+			, '<Contents><Key>b.txt</Key>'
+			, '<LastModified>2026-12-06T04:29:08Z</LastModified>'
+			, '<ETag>"9dd4e461268c8034f5c8564e155c67a6"</ETag>'
+			, '<Size>1</Size><StorageClass>STANDARD</StorageClass></Contents>'
+			, '<EncodingType>url</EncodingType><Marker/></ListBucketResult>');
+		yourself
+]
+
+{ #category : #fixtures }
+AWSS3RequestTest >> pageWithKeys: keys truncated: aBoolean [
+	"A ListObjects page holding keys, percent-encoded as with encoding-type=url."
+	^ self xmlResponse: (String streamContents: [ :out |
+		out
+			nextPutAll: '<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">';
+			nextPutAll: '<IsTruncated>' , aBoolean printString , '</IsTruncated>';
+			nextPutAll: '<EncodingType>url</EncodingType>'.
+		keys do: [ :each |
+			out
+				nextPutAll: '<Contents><Key>' , each urlEncoded , '</Key>';
+				nextPutAll: '<LastModified>2026-12-06T04:29:07Z</LastModified>';
+				nextPutAll: '<ETag>"e"</ETag><Size>1</Size>';
+				nextPutAll: '<StorageClass>STANDARD</StorageClass></Contents>' ].
+		out nextPutAll: '</ListBucketResult>' ])
+]
+
+{ #category : #fixtures }
+AWSS3RequestTest >> stubWithPages: responses [
+	^ AWSHttpClientStub new
+		cannedResponses: responses;
+		yourself
+]
+
+{ #category : #fixtures }
+AWSS3RequestTest >> xmlResponse: aString [
+	^ ZnResponse ok: (ZnEntity with: aString type: ZnMimeType applicationXml)
+]
+
+{ #category : #'tests-listing' }
+AWSS3RequestTest >> testGetBucketAnswersXmlOfOnePage [
+	| stub |
+	stub := self listingStub.
+	self assert: ((self bucketWithStub: stub) getBucket isKindOf: XMLDocument).
+	self assert: stub recordedUrl query isEmptyOrNil
+]
+
+{ #category : #'tests-listing' }
+AWSS3RequestTest >> testListObjectsAnswersOneS3ObjectPerContentsElement [
+	| objects |
+	objects := (self bucketWithStub: self listingStub) listObjects.
+	self
+		assert: (objects collect: [ :each | each key ]) asArray
+		equals: #( 'a/sample.txt' 'b.txt' ).
+	self assert: (objects allSatisfy: [ :each | each class = S3Object ])
+]
+
+{ #category : #'tests-listing' }
+AWSS3RequestTest >> testListObjectsDecodesUrlEncodedKey [
+	"S3 encodes a space as + under encoding-type=url; floci uses %20."
+	| key objects |
+	key := 'a b+c' , String cr , 'd'.
+	objects := (self bucketWithStub: (self stubWithPages: {
+		(self pageWithKeys: { key } truncated: false) })) listObjects.
+	self assert: objects first key equals: key.
+	self assert: 'a+b%2Bc%0Dd' urlDecoded equals: key
+]
+
+{ #category : #'tests-listing' }
+AWSS3RequestTest >> testListObjectsKeepsKeysRawWithoutEncodingType [
+	"A server that ignores encoding-type=url sends raw keys and no EncodingType."
+	| stub |
+	stub := AWSHttpClientStub new
+		cannedResponse: (self xmlResponse:
+			'<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
+			, '<IsTruncated>false</IsTruncated>'
+			, '<Contents><Key>c++/a%zz</Key><Size>1</Size></Contents>'
+			, '</ListBucketResult>');
+		yourself.
+	self assert: (self bucketWithStub: stub) listObjects first key equals: 'c++/a%zz'
+]
+
+{ #category : #'tests-listing' }
+AWSS3RequestTest >> testListObjectPrefixStillAnswersXml [
+	"The deprecated singular selector keeps answering one page of XML."
+	| stub result |
+	stub := self listingStub.
+	result := [ (self bucketWithStub: stub) listObjectPrefix: 'a/' ]
+		on: Deprecation
+		do: [ :warning | warning resume ].
+	self assert: (result isKindOf: XMLDocument).
+	self assert: (stub recordedUrl query at: 'prefix') equals: 'a/'
+]
+
+{ #category : #'tests-listing' }
+AWSS3RequestTest >> testListObjectsDoHandsOverEachPageBeforeTheNextRequest [
+	| stub seen |
+	stub := self stubWithPages: {
+		(self pageWithKeys: #( 'a' 'b' ) truncated: true).
+		(ZnResponse serverError: 'down') }.
+	seen := OrderedCollection new.
+	self
+		should: [ (self bucketWithStub: stub) listObjectsDo: [ :each | seen add: each key ] ]
+		raise: Error.
+	self assert: seen asArray equals: #( 'a' 'b' )
+]
+
+{ #category : #'tests-listing' }
+AWSS3RequestTest >> testListObjectsOfEmptyBucketIsEmpty [
+	| stub |
+	stub := AWSHttpClientStub new
+		cannedResponse: (self xmlResponse: '<?xml version="1.0" encoding="UTF-8"?>'
+			, '<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
+			, '<Name>my-bucket</Name><IsTruncated>false</IsTruncated></ListBucketResult>');
+		yourself.
+	self assert: (self bucketWithStub: stub) listObjects isEmpty
+]
+
+{ #category : #'tests-listing' }
+AWSS3RequestTest >> testListObjectsParsesEntryValues [
+	| object |
+	object := (self bucketWithStub: self listingStub) listObjects first.
+	self assert: object key equals: 'a/sample.txt'.
+	self assert: object size equals: 11.
+	self
+		assert: object lastModified
+		equals: (DateAndTime fromString: '2026-12-06T04:29:07Z').
+	self assert: object eTag equals: '"5eb63bbbe01eeed093cb22bb8f5acdc3"'.
+	self assert: object storageClass equals: 'STANDARD'
+]
+
+{ #category : #'tests-listing' }
+AWSS3RequestTest >> testListObjectsPrefixFollowsTruncatedListing [
+	| stub objects |
+	stub := self stubWithPages: {
+		(self pageWithKeys: { 'a/1'. 'a/2&' , String cr } truncated: true).
+		(self pageWithKeys: #( 'a/4' ) truncated: false) }.
+	objects := (self bucketWithStub: stub) listObjectsPrefix: 'a/'.
+	self
+		assert: (objects collect: [ :each | each key ]) asArray
+		equals: { 'a/1'. 'a/2&' , String cr. 'a/4' }.
+	self assert: stub recordedUrls size equals: 2.
+	self deny: (stub recordedUrls first query includesKey: 'marker').
+	self assert: (stub recordedUrl query at: 'prefix') equals: 'a/'.
+	self assert: (stub recordedUrl query at: 'marker') equals: 'a/2&' , String cr
+]
+
+{ #category : #'tests-listing' }
+AWSS3RequestTest >> testListObjectsPrefixSendsPrefixAndEncodingType [
+	| stub |
+	stub := self listingStub.
+	(self bucketWithStub: stub) listObjectsPrefix: 'a/'.
+	self assert: (stub recordedUrl query at: 'prefix') equals: 'a/'.
+	self assert: (stub recordedUrl query at: 'encoding-type') equals: 'url'
+]
+
+{ #category : #'tests-listing' }
+AWSS3RequestTest >> testListObjectsSignalsWhenTruncatedListingDoesNotAdvance [
+	| page |
+	page := [ self pageWithKeys: #( 'a' ) truncated: true ].
+	self
+		should: [ (self bucketWithStub: (self stubWithPages: { page value. page value }))
+			listObjects ]
+		raise: AWSException
+]
+
+{ #category : #'tests-listing' }
+AWSS3RequestTest >> testS3ObjectLeavesMissingValuesNil [
+	| object |
+	object := S3Object fromXmlElement:
+		(XMLDOMParser parse: '<Contents><Key>k</Key></Contents>') root.
+	self assert: object key equals: 'k'.
+	self assert: object size isNil.
+	self assert: object lastModified isNil.
+	self assert: object eTag isNil.
+	self assert: object storageClass isNil
+]
+
+{ #category : #'tests-listing' }
+AWSS3RequestTest >> testS3ObjectWithoutKeyPrints [
+	self assert: S3Object new printString equals: 'a S3Object'.
+	self
+		assert: (S3Object new key: 'b.txt'; yourself) printString
+		equals: 'a S3Object(b.txt)'
+]
+
 { #category : #'tests-object-key' }
 AWSS3RequestTest >> testAtKeyPutObjectEncodesHashInKey [
 	| stub |

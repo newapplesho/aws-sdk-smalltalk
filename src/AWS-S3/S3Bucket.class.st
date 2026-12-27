@@ -1,9 +1,15 @@
 "
 I represent one S3 bucket (named:) and offer the object-level messages
-atKey:putObject:, getObject:, deleteObject:, getBucket/listObjects and
-getBucketPrefix:/listObjectsPrefix:. I build requests with my service, an
-AWSS3 created on demand unless set with service:, and turn each object key
-into URL path segments in urlForKey:.
+atKey:putObject:, getObject: and deleteObject:.
+
+listObjects and listObjectsPrefix: answer the bucket's objects as S3Object
+instances; they follow a truncated listing to its last page.
+listObjectsDo: and listObjectsPrefix:do: hand each object to a block page by
+page instead. getBucket and getBucketPrefix: answer the parsed XML of one
+ListObjects page as S3 sends it.
+
+I build requests with my service, an AWSS3 created on demand unless set with
+service:, and turn each object key into URL path segments in urlForKey:.
 "
 Class {
 	#name : #S3Bucket,
@@ -92,20 +98,106 @@ S3Bucket >> getObject: aString [
 
 { #category : #'public-listing' }
 S3Bucket >> listObjectPrefix: aString [
+	"This selector has a typo (singular 'Object'). It keeps its old behaviour,
+	 answering the XML of one page like getBucketPrefix:, so that callers can
+	 move off it. Use listObjectsPrefix: for S3Object instances."
+	self deprecated: 'Use #listObjectsPrefix: (S3Object instances) or #getBucketPrefix: (XML)'.
 	^ self getBucketPrefix: aString
-	
 ]
 
 { #category : #'public-listing' }
 S3Bucket >> listObjects [
-	^ self getBucket
-	
+	"Answer all objects of this bucket as S3Object instances.
+	 I send one ListObjects request per page (S3 lists at most 1000 objects
+	 per page). For the raw XML of one page, use getBucket."
+	^ self listObjectsWithPrefix: nil
+]
+
+{ #category : #'public-listing' }
+S3Bucket >> listObjectsDo: aBlock [
+	"Evaluate aBlock with each object of this bucket, an S3Object, page by page,
+	 without keeping the whole listing in memory."
+	self objectsWithPrefix: nil do: aBlock
 ]
 
 { #category : #'public-listing' }
 S3Bucket >> listObjectsPrefix: aString [
-	^ self getBucketPrefix: aString
-	
+	"Answer all objects whose key begins with aString as S3Object instances.
+	 For the raw XML of one page, use getBucketPrefix:."
+	^ self listObjectsWithPrefix: aString
+]
+
+{ #category : #'public-listing' }
+S3Bucket >> listObjectsPrefix: aString do: aBlock [
+	"Evaluate aBlock with each object whose key begins with aString, page by page."
+	self objectsWithPrefix: aString do: aBlock
+]
+
+{ #category : #private }
+S3Bucket >> listObjectsWithPrefix: aStringOrNil [
+	| objects |
+	objects := OrderedCollection new.
+	self objectsWithPrefix: aStringOrNil do: [ :each | objects add: each ].
+	^ objects
+]
+
+{ #category : #private }
+S3Bucket >> objectsWithPrefix: aStringOrNil do: aBlock [
+	| marker listing page |
+	marker := nil.
+	[ listing := self listingWithPrefix: aStringOrNil marker: marker.
+	page := self objectsFromListing: listing.
+	page do: aBlock.
+	self isTruncatedListing: listing ] whileTrue: [
+		marker := self markerAfter: marker in: page ]
+]
+
+{ #category : #private }
+S3Bucket >> isTruncatedListing: anXMLDocument [
+	^ (anXMLDocument root contentStringAt: 'IsTruncated') = 'true'
+]
+
+{ #category : #private }
+S3Bucket >> listingWithPrefix: aPrefixOrNil marker: aMarkerOrNil [
+	"encoding-type=url makes S3 percent-encode each Key, so that characters
+	 which XML cannot carry unchanged (such as CR) survive the response."
+	| url request |
+	url := '/' asZnUrl.
+	url queryAt: 'encoding-type' put: 'url'.
+	aPrefixOrNil ifNotNil: [ :prefix | url queryAt: 'prefix' put: prefix ].
+	aMarkerOrNil ifNotNil: [ :marker | url queryAt: 'marker' put: marker ].
+	request := self service
+		createRequest: ''
+		url: url
+		method: #GET
+		andBucketName: self bucketName.
+	^ self client request: request andOption: nil
+]
+
+{ #category : #private }
+S3Bucket >> markerAfter: aMarkerOrNil in: aPage [
+	"Answer the last key of aPage. S3 sends NextMarker only for requests with a
+	 delimiter, so the last key is the marker of the next page. Signal an error when
+	 the page brought no new key, because the same request would then repeat forever."
+	| next |
+	next := aPage ifEmpty: [ aMarkerOrNil ] ifNotEmpty: [ aPage last key ].
+	next = aMarkerOrNil ifTrue: [
+		AWSException signal: 'Truncated S3 listing did not advance' ].
+	^ next
+]
+
+{ #category : #private }
+S3Bucket >> objectsFromListing: anXMLDocument [
+	"S3 sends <EncodingType>url</EncodingType> only when it percent-encoded the
+	 keys. A server that ignores encoding-type=url sends them raw; decoding
+	 those would turn + into a space."
+	| encoded |
+	encoded := (anXMLDocument root contentStringAt: 'EncodingType') = 'url'.
+	^ (anXMLDocument allElements select: [ :each | each name = 'Contents' ])
+		collect: [ :each |
+			encoded
+				ifTrue: [ S3Object fromUrlEncodedXmlElement: each ]
+				ifFalse: [ S3Object fromXmlElement: each ] ]
 ]
 
 { #category : #printing }

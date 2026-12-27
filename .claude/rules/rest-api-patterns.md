@@ -144,18 +144,33 @@ caller.
 
 ## Response objects: JSON vs XML
 
-`AWSResponse` (`src/AWS-Core/AWSResponse.class.st`) is the JSON-only base:
+`AWSResponse` (`src/AWS-Core/AWSResponse.class.st`) is the JSON-only base.
+On an error status it signals through the shared `signalError:messageText:`,
+which falls back to the HTTP status line (e.g. `'403 Forbidden'`) when the
+body carries no message. `jsonErrorBody` keeps the raw contents when the
+error body is missing or is not JSON:
 
 ```smalltalk
 AWSResponse >> value [
-    | responseJson exception |
-    responseJson := NeoJSONReader fromString: self response contents.
+    | errorBody |
     self response isSuccess
-        ifTrue: [ ^ responseJson ].
-    exception := self defaultExceptionClass new.
-    exception properties: responseJson.
-    exception messageText: (responseJson at: 'message' ifAbsent: [ nil ]).
-    exception signal.
+        ifTrue: [ ^ NeoJSONReader fromString: self response contents ].
+    errorBody := self jsonErrorBody.
+    ^ self
+        signalError: errorBody
+        messageText: (errorBody isDictionary
+            ifTrue: [ errorBody at: 'message' ifAbsent: [ nil ] ]
+            ifFalse: [ nil ])
+]
+
+AWSResponse >> signalError: errorBody messageText: aStringOrNil [
+    "Signal my exception class with errorBody as its properties. Without a
+     message from the body, use the HTTP status line, such as '403 Forbidden'."
+    ^ self defaultExceptionClass new
+        properties: errorBody;
+        signal: (aStringOrNil isEmptyOrNil
+            ifTrue: [ self statusLineText ]
+            ifFalse: [ aStringOrNil ])
 ]
 ```
 
@@ -164,22 +179,31 @@ JSON is read and written with **NeoJSON** (`NeoJSONReader fromString:` /
 with string keys, so use `at:ifAbsent:` for optional fields (a bare `at:` on a
 missing key raises, unlike the old `JsonObject`).
 
-Services whose API returns XML (S3, SNS, STS, CloudFront) override `value` to
-branch on content type instead, e.g. `S3Response`
-(`src/AWS-S3/S3Response.class.st`):
+Services whose API returns XML (S3, SNS, STS) override `value` to branch on
+content type instead, and take the error code from the `Code` element with
+`AWSResponse>>xmlErrorCodeIn:`. That helper lives in AWS-Core, which does not
+depend on XMLParser, so it checks the body by protocol (`respondsTo: #root`)
+rather than by class. An error with no body (HEAD requests) or a non-XML body
+(a proxy's HTML page) then gets the status line as its messageText. E.g.
+`S3Response` (`src/AWS-S3/S3Response.class.st`):
 
 ```smalltalk
 S3Response >> value [
-    | result exception |
+    | result |
     result := (self response hasEntity and: [ self response contentType sub = 'xml' ])
         ifTrue: [ XMLDOMParser parse: self response contents readStream ]
         ifFalse: [ self response contents ].
     self response isSuccess
         ifTrue: [ ^ result ].
-    exception := self defaultExceptionClass new.
-    exception properties: result.
-    exception messageText: (result firstNode contentStringAt: 'Code').
-    exception signal.
+    ^ self signalError: result messageText: (self xmlErrorCodeIn: result)
+]
+
+AWSResponse >> xmlErrorCodeIn: errorBody [
+    "Answer the Code element of an XML error body (an XMLDocument), or nil when
+     the body is missing or is not XML. AWS-Core does not depend on XMLParser,
+     so I test the body by its protocol instead of its class."
+    (errorBody respondsTo: #root) ifFalse: [ ^ nil ].
+    ^ errorBody root ifNotNil: [ :root | root contentStringAt: 'Code' ]
 ]
 ```
 

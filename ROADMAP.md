@@ -33,8 +33,13 @@ open an issue.
       [#45](https://github.com/newapplesho/aws-sdk-smalltalk/pull/45).
 - [ ] Check signing of keys with reserved characters such as `=` and `+` against
       real AWS; the tests use the floci emulator only.
-- [ ] Return objects instead of the parsed XML from listings
-      ([#14](https://github.com/newapplesho/aws-sdk-smalltalk/issues/14)).
+- [x] Return objects instead of the parsed XML from listings, following
+      truncated listings
+      ([#50](https://github.com/newapplesho/aws-sdk-smalltalk/pull/50)).
+- [x] Get and replace object tags (`S3Bucket>>tagsAt:`, `atKey:putTags:`),
+      against the floci emulator.
+- [x] Signal `AWSException` with the HTTP status line when an S3, SNS or STS
+      error has no XML body, or a JSON service's error has no JSON body.
 - [ ] Presigned object URLs from `S3Bucket`. `SignatureV4` can already build
       one (`creatPreSignedUrlToRequest:config:dateTime:option:`).
 

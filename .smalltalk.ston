@@ -13,6 +13,7 @@ SmalltalkCISpec {
       #classes : [
         #SignatureV4Test,
         #AWSClientTest,
+        #AWSResponseTest,
         #AWSS3ConfigTest,
         #AWSS3RequestTest,
         #AWSLambdaConfigTest,

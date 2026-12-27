@@ -240,6 +240,105 @@ AWSS3RequestTest >> testS3ObjectWithoutKeyPrints [
 		equals: 'a S3Object(b.txt)'
 ]
 
+{ #category : #fixtures }
+AWSS3RequestTest >> stubAnswering: aZnResponse [
+	^ AWSHttpClientStub new
+		cannedResponse: aZnResponse;
+		yourself
+]
+
+{ #category : #'tests-errors' }
+AWSS3RequestTest >> testErrorWithHtmlBodySignalsStatusLine [
+	"A proxy or load balancer may answer an error with an HTML page."
+	| response |
+	response := ZnResponse new
+		statusLine: (ZnStatusLine code: 502);
+		headers: ZnHeaders defaultResponseHeaders;
+		entity: (ZnEntity html: '<html><body>Bad Gateway</body></html>');
+		yourself.
+	self
+		should: [ (self bucketWithStub: (self stubAnswering: response)) getObject: 'a' ]
+		raise: AWSException
+		withExceptionDo: [ :e | self assert: e messageText equals: '502 Bad Gateway' ]
+]
+
+{ #category : #'tests-errors' }
+AWSS3RequestTest >> testErrorWithoutBodySignalsStatusLine [
+	"S3 answers HEAD requests, and some errors, without a body."
+	| response |
+	response := ZnResponse new
+		statusLine: (ZnStatusLine code: 403);
+		headers: ZnHeaders defaultResponseHeaders;
+		yourself.
+	self
+		should: [ (self bucketWithStub: (self stubAnswering: response)) getObject: 'a' ]
+		raise: AWSException
+		withExceptionDo: [ :e | self assert: e messageText equals: '403 Forbidden' ]
+]
+
+{ #category : #'tests-errors' }
+AWSS3RequestTest >> testErrorWithXmlBodySignalsItsCode [
+	| response |
+	response := ZnResponse new
+		statusLine: (ZnStatusLine code: 404);
+		headers: ZnHeaders defaultResponseHeaders;
+		entity: (ZnEntity
+			with: '<?xml version="1.0" encoding="UTF-8"?><Error><Code>NoSuchKey</Code>'
+				, '<Message>The specified key does not exist.</Message></Error>'
+			type: ZnMimeType applicationXml);
+		yourself.
+	self
+		should: [ (self bucketWithStub: (self stubAnswering: response)) getObject: 'a' ]
+		raise: AWSException
+		withExceptionDo: [ :e | self assert: e messageText equals: 'NoSuchKey' ]
+]
+
+{ #category : #'tests-tagging' }
+AWSS3RequestTest >> testAtKeyPutTagsSendsSignedContentMd5 [
+	| stub request body |
+	stub := self okStub.
+	(self bucketWithStub: stub)
+		atKey: 'dir/o.txt'
+		putTags: (Dictionary newFrom: { 'env' -> 'prod'. 'a b' -> 'x&y<z' }).
+	request := stub recordedRequest.
+	body := request entity bytes.
+	self assert: request method equals: #PUT.
+	self assert: (stub recordedUrl query includesKey: 'tagging').
+	self assert: stub recordedUrl path equals: 'dir/o.txt'.
+	self
+		assert: body utf8Decoded
+		equals: '<Tagging xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><TagSet>'
+			, '<Tag><Key>a b</Key><Value>x&amp;y&lt;z</Value></Tag>'
+			, '<Tag><Key>env</Key><Value>prod</Value></Tag></TagSet></Tagging>'.
+	self
+		assert: (request headers at: 'Content-MD5')
+		equals: (MD5 new hashMessage: body) base64Encoded.
+	self assert: ((request headers at: 'Authorization') includesSubstring: 'content-md5')
+]
+
+{ #category : #'tests-tagging' }
+AWSS3RequestTest >> testTagsAtAnswersTagDictionary [
+	| stub tags |
+	stub := self stubAnswering: (self xmlResponse:
+		'<?xml version="1.0" encoding="UTF-8"?>'
+		, '<Tagging xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><TagSet>'
+		, '<Tag><Key>env</Key><Value>prod</Value></Tag>'
+		, '<Tag><Key>a b</Key><Value>x&amp;y</Value></Tag></TagSet></Tagging>').
+	tags := (self bucketWithStub: stub) tagsAt: 'dir/o.txt'.
+	self assert: tags equals: (Dictionary newFrom: { 'env' -> 'prod'. 'a b' -> 'x&y' }).
+	self assert: stub recordedRequest method equals: #GET.
+	self assert: (stub recordedUrl query includesKey: 'tagging').
+	self assert: stub recordedUrl path equals: 'dir/o.txt'
+]
+
+{ #category : #'tests-tagging' }
+AWSS3RequestTest >> testTagsAtWithoutTagsIsEmpty [
+	| stub |
+	stub := self stubAnswering: (self xmlResponse:
+		'<Tagging xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><TagSet></TagSet></Tagging>').
+	self assert: ((self bucketWithStub: stub) tagsAt: 'o.txt') isEmpty
+]
+
 { #category : #'tests-object-key' }
 AWSS3RequestTest >> testAtKeyPutObjectEncodesHashInKey [
 	| stub |

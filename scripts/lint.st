@@ -44,6 +44,7 @@ ignored := Dictionary newFrom: {
 	'AWSHttpClientStub | Variable is only assigned a single literal value'
 		-> 'executed records whether execute was sent; it is nil until then.'.
 	'AWSClientTest | Test class not in a package with name ending with ''-Tests'' ' -> testPackageReason.
+	'AWSResponseTest | Test class not in a package with name ending with ''-Tests'' ' -> testPackageReason.
 	'SignatureV4Test | Test class not in a package with name ending with ''-Tests'' ' -> testPackageReason.
 	'AWSS3ConfigTest | Test class not in a package with name ending with ''-Tests'' ' -> testPackageReason.
 	'AWSS3IntegrationTest | Test class not in a package with name ending with ''-Tests'' ' -> testPackageReason.

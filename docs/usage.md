@@ -77,3 +77,9 @@ failed request:
     on: AWSException
     do: [ :e | Transcript showCr: e messageText ].
 ```
+
+`messageText` is the error code or message that AWS sends, such as
+`'NoSuchKey'`. When the response has no body (S3 answers HEAD requests that
+way) or a body in another format (for example an HTML page from a proxy),
+it is the HTTP status line instead, such as `'403 Forbidden'`. `properties`
+holds the parsed error body, or the raw body text in that case.

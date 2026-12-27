@@ -8,6 +8,9 @@ listObjectsDo: and listObjectsPrefix:do: hand each object to a block page by
 page instead. getBucket and getBucketPrefix: answer the parsed XML of one
 ListObjects page as S3 sends it.
 
+tagsAt: answers an object's tags as a Dictionary and atKey:putTags: replaces
+them (GetObjectTagging and PutObjectTagging).
+
 I build requests with my service, an AWSS3 created on demand unless set with
 service:, and turn each object key into URL path segments in urlForKey:.
 "
@@ -171,7 +174,7 @@ S3Bucket >> listingWithPrefix: aPrefixOrNil marker: aMarkerOrNil [
 		url: url
 		method: #GET
 		andBucketName: self bucketName.
-	^ self client request: request andOption: nil
+	^ self xmlFrom: (self client request: request andOption: nil)
 ]
 
 { #category : #private }
@@ -198,6 +201,74 @@ S3Bucket >> objectsFromListing: anXMLDocument [
 			encoded
 				ifTrue: [ S3Object fromUrlEncodedXmlElement: each ]
 				ifFalse: [ S3Object fromXmlElement: each ] ]
+]
+
+{ #category : #'public-tagging' }
+S3Bucket >> atKey: aKey putTags: aDictionary [
+	"Replace the tags of the object aKey with aDictionary (tag key -> value).
+	 Keys and values are sent as their asString. S3 requires a Content-MD5
+	 header on this request (PutObjectTagging)."
+	| body request |
+	body := (self taggingXml: aDictionary) utf8Encoded.
+	request := self service
+		unsignedRequest: body
+		url: (self taggingUrlForKey: aKey)
+		method: #PUT
+		andBucketName: self bucketName.
+	request headers at: 'Content-MD5' put: (MD5 new hashMessage: body) base64Encoded.
+	^ self client request: (self service signRequest: request) andOption: nil
+]
+
+{ #category : #'public-tagging' }
+S3Bucket >> tagsAt: aKey [
+	"Answer the tags of the object aKey (GetObjectTagging) as a Dictionary of
+	 tag key -> value. An object without tags answers an empty Dictionary."
+	| request xml |
+	request := self service
+		createRequest: ''
+		url: (self taggingUrlForKey: aKey)
+		method: #GET
+		andBucketName: self bucketName.
+	xml := self xmlFrom: (self client request: request andOption: nil).
+	^ Dictionary newFrom: ((xml allElements select: [ :each | each name = 'Tag' ])
+		collect: [ :each | (each contentStringAt: 'Key') -> (each contentStringAt: 'Value') ])
+]
+
+{ #category : #private }
+S3Bucket >> taggingUrlForKey: aKey [
+	^ (self urlForKey: aKey)
+		queryAt: 'tagging' put: '';
+		yourself
+]
+
+{ #category : #private }
+S3Bucket >> taggingXml: aDictionary [
+	^ String streamContents: [ :out |
+		out nextPutAll: '<Tagging xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><TagSet>'.
+		(aDictionary keys asSortedCollection: [ :a :b | a asString <= b asString ]) do: [ :key |
+			out
+				nextPutAll: '<Tag><Key>' , (self xmlEscaped: key asString) , '</Key><Value>';
+				nextPutAll: (self xmlEscaped: (aDictionary at: key) asString) , '</Value></Tag>' ].
+		out nextPutAll: '</TagSet></Tagging>' ]
+]
+
+{ #category : #private }
+S3Bucket >> xmlFrom: aResult [
+	"Answer aResult, the value of a successful response, when it is parsed XML.
+	 S3Response answers the raw contents when the response is not labelled as
+	 XML, as an S3-compatible server or a proxy may do."
+	(aResult respondsTo: #allElements) ifFalse: [
+		AWSException new
+			properties: aResult;
+			signal: 'Expected an XML response from S3' ].
+	^ aResult
+]
+
+{ #category : #private }
+S3Bucket >> xmlEscaped: aString [
+	^ ((aString copyReplaceAll: '&' with: '&amp;')
+		copyReplaceAll: '<' with: '&lt;')
+		copyReplaceAll: '>' with: '&gt;'
 ]
 
 { #category : #printing }

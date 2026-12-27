@@ -1,7 +1,9 @@
 "
-I am the AWSResponse for SNS. value parses an XML body with XMLDOMParser and
-answers the raw contents for any other body. On an error status I signal an
-AWSException whose messageText is the Code element of the error document.
+I am the AWSResponse for SNS, whose API answers XML. parsedBody parses an XML
+body with XMLDOMParser and answers the raw contents for any other body. On an
+error status AWSResponse>>value signals an AWSException whose messageText is
+the Code element of the error document (errorMessageIn:), or the HTTP status
+line when the body is missing, is not XML, or cannot be parsed.
 "
 Class {
 	#name : #SNSResponse,
@@ -9,17 +11,14 @@ Class {
 	#category : #'AWS-SNS'
 }
 
-{ #category : #evaluating }
-SNSResponse >> value [
-	| result exception |
-	result := (self response hasEntity and:[ self response contentType sub = 'xml'])
-					ifTrue:[ XMLDOMParser parse: self response contents readStream ]
-				ifFalse:[ self response contents ].
-	self response isSuccess 
-		ifTrue:[ ^ result ].
-	
-	exception := self defaultExceptionClass new.
-	exception properties: result.
-	exception messageText: (result firstNode contentStringAt:'Code').
-	exception signal.
+{ #category : #'error handling' }
+SNSResponse >> errorMessageIn: errorBody [
+	^ self xmlErrorCodeIn: errorBody
+]
+
+{ #category : #private }
+SNSResponse >> parsedBody [
+	^ (self response hasEntity and: [ self response contentType sub = 'xml' ])
+		ifTrue: [ XMLDOMParser parse: self response contents readStream ]
+		ifFalse: [ self response contents ]
 ]

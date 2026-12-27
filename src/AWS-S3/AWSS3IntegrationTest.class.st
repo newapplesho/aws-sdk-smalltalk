@@ -76,6 +76,30 @@ AWSS3IntegrationTest >> testListObjectsAnswersPutObjects [
 		ensure: [ keys do: [ :each | bucket deleteObject: each ] ]
 ]
 
+{ #category : #'tests-objects' }
+AWSS3IntegrationTest >> testMissingObjectSignalsNoSuchKey [
+	| bucket |
+	s3 createBucket: bucketName.
+	bucket := (s3 bucketNamed: bucketName) service: s3; yourself.
+	self
+		should: [ bucket getObject: 'missing.txt' ]
+		raise: AWSException
+		withExceptionDo: [ :e | self assert: e messageText equals: 'NoSuchKey' ]
+]
+
+{ #category : #'tests-tagging' }
+AWSS3IntegrationTest >> testPutTagsThenTagsAt [
+	| bucket tags |
+	tags := Dictionary newFrom: { 'env' -> 'prod'. 'a b' -> 'x&y' }.
+	s3 createBucket: bucketName.
+	bucket := (s3 bucketNamed: bucketName) service: s3; yourself.
+	[ bucket atKey: 'o.txt' putObject: 'x'.
+	self assert: (bucket tagsAt: 'o.txt') isEmpty.
+	bucket atKey: 'o.txt' putTags: tags.
+	self assert: (bucket tagsAt: 'o.txt') equals: tags ]
+		ensure: [ bucket deleteObject: 'o.txt' ]
+]
+
 { #category : #'tests-buckets' }
 AWSS3IntegrationTest >> testCreateBucketAppearsInListingThenDelete [
 	self deny: (self bucketNames includes: bucketName).

@@ -3,7 +3,9 @@ I am the AWSService facade for Amazon S3 at the bucket level: listBuckets,
 createBucket:, deleteBucket:, bucketNamed: and getBucket:. My
 createRequest:url:method:andBucketName: builds a request whose host is
 <bucket>.<endpoint> when a bucket name is given, sets x-amz-content-sha256
-and signs it; S3Bucket also uses it. I use AWSS3Config and S3Client.
+and signs it; S3Bucket also uses it. unsignedRequest:url:method:andBucketName:
+builds the same request without signing it, for requests that need another
+signed header first. I use AWSS3Config and S3Client.
 "
 Class {
 	#name : #AWSS3,
@@ -36,7 +38,18 @@ AWSS3 >> createRequest: aRequestBody url: url method: method [
 
 { #category : #private }
 AWSS3 >> createRequest: aRequestBody url: url method: method andBucketName: bucketNameString [
+	^ self signRequest: (self
+		unsignedRequest: aRequestBody
+		url: url
+		method: method
+		andBucketName: bucketNameString)
+]
 
+{ #category : #private }
+AWSS3 >> unsignedRequest: aRequestBody url: url method: method andBucketName: bucketNameString [
+	"Build the request without signing it, so that a caller can add a header that
+	 must be signed (such as Content-MD5) before sending it to signRequest:.
+	 aRequestBody is a String or a ByteArray."
 	| hostUrl request |
 	hostUrl := bucketNameString
 		ifNil: [ self awsConfig endpoint ]
@@ -51,7 +64,7 @@ AWSS3 >> createRequest: aRequestBody url: url method: method andBucketName: buck
 		andLength: aRequestBody byteSize).
 	request headers at: 'host' put: hostUrl.
 	request headers at: 'x-amz-content-sha256' put: (SHA256 new hashMessage: aRequestBody) hex.
-	^ self signRequest: request
+	^ request
 ]
 
 { #category : #defaults }
